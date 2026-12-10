@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Spider PDF Highlighter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        color-scheme: dark;
+        --bg: #05060a;
+        --bg-2: #090b12;
+        --panel: rgba(16, 19, 30, .82);
+        --panel-solid: #10131e;
+        --panel-2: #171b29;
+        --ink: #eef0f8;
+        --muted: #8b93a9;
+        --line: #232840;
+        --line-bright: #343b5e;
+        --paper: #0b0e17;
+        --paper-2: #10141f;
+        --paper-ink: #dfe4f2;
+        --pink: #ff2d78;
+        --pink-hot: #ff4d94;
+        --pink-bg: rgba(255, 45, 120, .22);
+        --pink-ink: #ff8fbF;
+        --cyan: #22d3ee;
+        --cyan-bg: rgba(34, 211, 238, .18);
+        --cyan-ink: #7ee7fa;
+        --amber-bg: rgba(245, 176, 0, .22);
+        --amber-ink: #ffcf5c;
+        --red: #ff3355;
+        --accent: #ff2d78;
+        --glow-pink: 0 0 18px rgba(255, 45, 120, .45), 0 0 46px rgba(255, 45, 120, .16);
+        --glow-cyan: 0 0 18px rgba(34, 211, 238, .35);
+        --shadow: 0 18px 44px rgba(0, 0, 0, .55);
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        background:
+          radial-gradient(900px 480px at 85% -80px, rgba(255, 45, 120, .16), transparent 62%),
+          radial-gradient(760px 420px at -120px 30%, rgba(34, 211, 238, .09), transparent 60%),
+          radial-gradient(600px 500px at 55% 115%, rgba(255, 51, 85, .08), transparent 65%),
+          linear-gradient(180deg, var(--bg-2), var(--bg) 340px);
+        background-color: var(--bg);
+        min-height: 100vh;
+        position: relative;
+        overflow-x: hidden;
+      }
+      /* faint blueprint grid over the whole room, like the reel's monitor glow */
+      body::before {
+        content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+        background-image:
+          linear-gradient(rgba(120, 132, 190, .055) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(120, 132, 190, .055) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 78%);
+        -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 78%);
+      }
+      .wrap { max-width: 1220px; margin: 0 auto; padding: 22px 16px 44px; position: relative; z-index: 1; }
+
+      /* ---------- Top intro ---------- */
+      .intro { margin: 4px 0 20px; position: relative; }
+      .intro-top { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+      .web-mark {
+        width: 52px; height: 52px; flex: 0 0 auto; display: grid; place-items: center;
+        border-radius: 14px; border: 1px solid var(--line-bright);
+        background: radial-gradient(circle at 50% 50%, rgba(255,45,120,.28), rgba(16,19,30,.9) 68%);
+        box-shadow: var(--glow-pink);
+      }
+      .live-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid var(--line-bright); border-radius: 999px;
+        background: rgba(10, 12, 20, .7); padding: 7px 14px;
+        font-size: .74rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--ink);
+      }
+      .live-pill .pulse-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: var(--red);
+        box-shadow: 0 0 10px var(--red); animation: livePulse 1.6s ease-in-out infinite;
+      }
+      @keyframes livePulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+      .live-pill em { font-style: normal; color: var(--pink-hot); }
+      .intro h1 {
+        font-size: clamp(1.7rem, 4.6vw, 2.9rem);
+        line-height: 1.08; margin: 0 0 10px; font-weight: 800; letter-spacing: -.015em;
+        text-wrap: balance;
+      }
+      .intro h1 .pink { color: var(--pink-hot); text-shadow: 0 0 22px rgba(255, 45, 120, .55); }
+      .intro h1 .cyan { color: var(--cyan); text-shadow: 0 0 22px rgba(34, 211, 238, .45); }
+      .intro p { margin: 0; color: var(--muted); font-size: .98rem; max-width: 64ch; line-height: 1.6; }
+      .intro p strong { color: var(--ink); }
+
+      /* ---------- Controls ---------- */
+      .controls {
+        display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; margin-bottom: 14px;
+      }
+      .dropzone {
+        flex: 1 1 320px;
+        border: 1.5px dashed var(--line-bright);
+        border-radius: var(--radius);
+        background: var(--panel);
+        backdrop-filter: blur(8px);
+        padding: 16px 18px;
+        display: flex; align-items: center; gap: 14px;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+        min-height: 64px;
+      }
+      .dropzone:hover, .dropzone.dragging { border-color: var(--pink); background: var(--panel-2); box-shadow: var(--glow-pink); }
+      .dropzone .dz-icon {
+        flex: 0 0 auto; width: 42px; height: 42px; border-radius: 12px;
+        background: var(--pink-bg); display: grid; place-items: center; color: var(--pink-hot);
+        box-shadow: inset 0 0 0 1px rgba(255,45,120,.35);
+      }
+      .dropzone .dz-text strong { display: block; font-size: .98rem; }
+      .dropzone .dz-text span { color: var(--muted); font-size: .84rem; }
+      .btn {
+        appearance: none; border: 1px solid var(--line-bright); background: var(--panel-2);
+        color: var(--ink); border-radius: 12px; padding: 10px 16px;
+        font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+        transition: transform .1s ease, border-color .15s ease, background .15s ease, box-shadow .15s ease;
+      }
+      .btn:hover { border-color: var(--muted); }
+      .btn:active { transform: scale(.98); }
+      .btn.primary {
+        background: linear-gradient(135deg, #ff2d78, #d90452);
+        color: #fff; border-color: rgba(255, 120, 170, .6);
+        box-shadow: var(--glow-pink);
+      }
+      .btn.primary:hover { opacity: 1; filter: brightness(1.1); border-color: #ff8fbF; }
+      .btn.sample { flex: 0 0 auto; align-self: stretch; padding: 10px 22px; }
+
+      .status {
+        display: none; align-items: center; gap: 10px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+        padding: 10px 14px; font-size: .9rem; margin-bottom: 14px;
+      }
+      .status.show { display: flex; }
+      .status.error { border-color: var(--pink); color: var(--pink-ink); }
+      .spinner {
+        width: 18px; height: 18px; border-radius: 50%; flex: 0 0 auto;
+        border: 3px solid var(--line); border-top-color: var(--pink);
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ---------- Stats + filters ---------- */
+      .toolbar {
+        display: none; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px;
+      }
+      .toolbar.show { display: flex; }
+      .stat {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+        padding: 8px 14px; font-size: .78rem; color: var(--muted);
+        letter-spacing: .06em; text-transform: uppercase; font-weight: 700;
+        display: inline-flex; align-items: baseline; gap: 2px;
+      }
+      .stat strong {
+        color: var(--ink); font-size: 1.12rem; margin-right: 5px; letter-spacing: 0;
+        font-variant-numeric: tabular-nums; text-shadow: 0 0 14px rgba(255, 45, 120, .35);
+      }
+      .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+      .chip {
+        appearance: none; border: 1px solid var(--line); background: var(--panel);
+        color: var(--muted); border-radius: 999px; padding: 8px 14px; min-height: 2.25rem;
+        font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 7px;
+      }
+      .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
+      .chip[aria-pressed="true"] { color: var(--ink); border-color: var(--line-bright); background: var(--panel-2); }
+      .chip[aria-pressed="false"] { opacity: .5; }
+      .dot.pink { background: var(--pink); box-shadow: 0 0 8px rgba(255,45,120,.8); } .dot.cyan { background: var(--cyan); box-shadow: 0 0 8px rgba(34,211,238,.8); } .dot.amber { background: #f5b000; box-shadow: 0 0 8px rgba(245,176,0,.8); }
+
+      /* ---------- Main split + spider overlay ---------- */
+      .stage { position: relative; display: none; }
+      .stage.show { display: block; }
+      .split {
+        display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 22px; align-items: start;
+      }
+      #webSvg {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 5; overflow: visible;
+      }
+
+      /* ---------- Document pages — dark monitor screens, like the reel ---------- */
+      .doc-page {
+        background:
+          linear-gradient(180deg, rgba(255,45,120,.05), transparent 130px),
+          linear-gradient(180deg, var(--paper-2), var(--paper));
+        color: var(--paper-ink);
+        border: 1px solid var(--line);
+        border-radius: 12px; box-shadow: var(--shadow), inset 0 1px 0 rgba(140, 155, 220, .08);
+        padding: 26px 32px 32px; margin-bottom: 22px;
+        font-family: "Newsreader", Georgia, serif;
+        font-size: 1.05rem; line-height: 1.68;
+        position: relative;
+      }
+      .doc-page::after {
+        content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        background: repeating-linear-gradient(180deg, rgba(255,255,255,.014) 0 1px, transparent 1px 3px);
+      }
+      .doc-page .page-tag {
+        font-family: "Manrope", sans-serif; font-size: .7rem; font-weight: 800;
+        letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+        border-bottom: 1px solid var(--line); padding-bottom: 9px; margin-bottom: 16px;
+        display: flex; justify-content: space-between; gap: 10px;
+      }
+      .doc-page .page-tag span:last-child { color: var(--pink-hot); }
+      .doc-page h2 { font-size: 1.38rem; margin: 0 0 10px; line-height: 1.3; color: #fff; }
+      .doc-page h3 { font-size: 1.12rem; margin: 18px 0 6px; color: #fff; }
+      .doc-page p { margin: 0 0 10px; }
+      mark.num {
+        border-radius: 4px; padding: 0 3px; cursor: pointer; font-weight: 700;
+        color: #fff; transition: box-shadow .15s ease, opacity .15s ease;
+        scroll-margin-top: 90px;
+      }
+      mark.num[data-type="currency"] { background: var(--pink-bg); box-shadow: inset 0 -2px 0 var(--pink), 0 0 10px rgba(255,45,120,.28); }
+      mark.num[data-type="percent"]  { background: var(--cyan-bg); box-shadow: inset 0 -2px 0 var(--cyan), 0 0 10px rgba(34,211,238,.25); }
+      mark.num[data-type="plain"]    { background: var(--amber-bg); box-shadow: inset 0 -2px 0 #f5b000, 0 0 10px rgba(245,176,0,.22); }
+      mark.num:hover { filter: brightness(1.25); }
+      mark.num.active {
+        box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px currentColor, 0 0 22px currentColor;
+        animation: pulse 1s ease-in-out infinite;
+      }
+      mark.num[data-type="currency"].active { color: var(--pink-hot); }
+      mark.num[data-type="percent"].active  { color: var(--cyan); }
+      mark.num[data-type="plain"].active    { color: #f5b000; }
+      @keyframes pulse {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.18); }
+      }
+      body.hide-currency mark.num[data-type="currency"],
+      body.hide-percent  mark.num[data-type="percent"],
+      body.hide-plain    mark.num[data-type="plain"] {
+        background: transparent; box-shadow: none; font-weight: inherit; cursor: default;
+      }
+
+      /* ---------- Summary panel ---------- */
+      .panel { position: sticky; top: 14px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+      .selected-card {
+        background: var(--panel); border: 1px solid var(--line-bright); border-radius: var(--radius);
+        padding: 16px; box-shadow: var(--shadow), var(--glow-pink);
+        backdrop-filter: blur(8px);
+      }
+      .selected-card .sc-label {
+        font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+        color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+      }
+      .selected-card .sc-value { font-size: 1.7rem; font-weight: 800; line-height: 1.1; word-break: break-word; }
+      .selected-card .sc-value.t-currency { color: var(--pink-hot); text-shadow: 0 0 18px rgba(255,45,120,.5); }
+      .selected-card .sc-value.t-percent { color: var(--cyan); text-shadow: 0 0 18px rgba(34,211,238,.45); }
+      .selected-card .sc-value.t-plain { color: #f5b000; text-shadow: 0 0 18px rgba(245,176,0,.4); }
+      .selected-card .sc-meta { color: var(--muted); font-size: .86rem; margin-top: 4px; }
+      .selected-card .sc-context {
+        margin-top: 10px; font-size: .9rem; line-height: 1.55; color: var(--ink);
+        background: var(--panel-2); border-radius: 10px; padding: 10px 12px;
+      }
+      .selected-card .sc-nav { display: flex; gap: 8px; margin-top: 12px; }
+      .selected-card .sc-nav .btn { flex: 1; padding: 8px 10px; font-size: .86rem; }
+      .selected-card.empty .sc-value { font-size: 1.05rem; color: var(--muted); font-weight: 600; }
+
+      .list-card {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        overflow: hidden;
+      }
+      .list-card .lc-head {
+        padding: 12px 16px; border-bottom: 1px solid var(--line);
+        font-weight: 800; font-size: .92rem; display: flex; justify-content: space-between; align-items: baseline;
+      }
+      .list-card .lc-head span { color: var(--muted); font-weight: 600; font-size: .8rem; }
+      .num-list { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow-y: auto; }
+      .num-list li { margin: 0; }
+      .num-item {
+        width: 100%; text-align: left; appearance: none; border: 0; background: transparent;
+        color: var(--ink); font: inherit; cursor: pointer; border-radius: 10px;
+        padding: 9px 10px; display: flex; gap: 10px; align-items: flex-start; min-height: 44px;
+      }
+      .num-item:hover { background: var(--panel-2); }
+      .num-item.active { background: var(--panel-2); outline: 1.5px solid var(--pink); box-shadow: var(--glow-pink); }
+      .num-item .badge {
+        flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; margin-top: 6px;
+      }
+      .badge.b-currency { background: var(--pink); box-shadow: 0 0 8px rgba(255,45,120,.7); }
+      .badge.b-percent { background: var(--cyan); box-shadow: 0 0 8px rgba(34,211,238,.7); }
+      .badge.b-plain { background: #f5b000; box-shadow: 0 0 8px rgba(245,176,0,.7); }
+      .num-item .ni-main { min-width: 0; flex: 1; }
+      .num-item .ni-value { font-weight: 800; font-size: .95rem; }
+      .num-item .ni-page {
+        flex: 0 0 auto; font-size: .76rem; font-weight: 800; color: var(--muted);
+        background: var(--panel-2); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px;
+      }
+      .num-item.active .ni-page { background: var(--panel); }
+      .num-item .ni-context {
+        display: block; color: var(--muted); font-size: .8rem; line-height: 1.4; margin-top: 1px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .num-item.filtered-out { display: none; }
+
+      .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: .82rem; padding: 2px 4px; }
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+      /* ---------- Empty state ---------- */
+      .empty {
+        border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+        padding: 26px 22px; text-align: center; color: var(--muted);
+      }
+      .empty strong { color: var(--ink); display: block; font-size: 1.05rem; margin-bottom: 6px; }
+      .empty p { margin: 0 auto; max-width: 52ch; line-height: 1.55; font-size: .93rem; }
+      .empty .btn { margin-top: 16px; }
+
+      /* ---------- Live spider ---------- */
+      #spider {
+        position: absolute; left: 0; top: 0; width: 58px; height: 58px;
+        z-index: 7; pointer-events: none; opacity: 0;
+        transition: opacity .35s ease;
+        will-change: transform;
+      }
+      #spider.show { opacity: 1; }
+      #spider .spider-svg { width: 100%; height: 100%; overflow: visible; display: block; filter: drop-shadow(0 0 10px rgba(255, 51, 85, .65)) drop-shadow(0 8px 14px rgba(0,0,0,.6)); }
+      #spider .spider-bob { animation: spiderIdle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      #spider.walking .spider-bob { animation: spiderBob .22s ease-in-out infinite; }
+      @keyframes spiderBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.2px); } }
+      @keyframes spiderIdle { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-1px) rotate(.6deg); } }
+      #spider .leg { fill: none; stroke: #2a0a12; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; transform-box: fill-box; }
+      #spider .legs-a, #spider .legs-b { transform-box: fill-box; transform-origin: center; }
+      #spider.walking .legs-a { animation: stepA .18s ease-in-out infinite alternate; }
+      #spider.walking .legs-b { animation: stepB .18s ease-in-out infinite alternate; }
+      #spider:not(.walking) .legs-a { animation: twitchA 3.8s ease-in-out infinite; }
+      @keyframes stepA { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+      @keyframes stepB { from { transform: rotate(5deg); } to { transform: rotate(-5deg); } }
+      @keyframes twitchA { 0%, 88%, 100% { transform: rotate(0deg); } 92% { transform: rotate(3deg); } 96% { transform: rotate(-2deg); } }
+      #spider .eye { animation: blink 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.12); } }
+      #spider .spider-bubble {
+        position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%) translateY(4px);
+        background: #ff2d78; color: #fff; box-shadow: var(--glow-pink); font-family: "Manrope", sans-serif;
+        font-size: .68rem; font-weight: 800; letter-spacing: .02em; white-space: nowrap;
+        padding: 4px 9px; border-radius: 999px; opacity: 0; transition: opacity .25s ease, transform .25s ease;
+      }
+      #spider.arrived .spider-bubble { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .spider-controls { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+      .chip.spider-on { border-color: var(--pink); color: var(--ink); box-shadow: var(--glow-pink); background: var(--panel-2); }
+      .trail-dot { animation: trailFade 2.6s ease-out forwards; filter: drop-shadow(0 0 4px rgba(255,45,120,.9)); }
+      @keyframes trailFade { from { opacity: .5; } to { opacity: 0; } }
+
+      footer { margin-top: 26px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+
+      @media (max-width: 900px) {
+        .split { grid-template-columns: minmax(0, 1fr); }
+        .panel { position: static; order: 2; }
+        .doc-page { padding: 22px 18px 26px; font-size: 1rem; }
+        .num-list { max-height: none; }
+        .filters { margin-left: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        mark.num.active, .spinner, #spider .spider-bob, #spider .legs-a, #spider .legs-b, #spider .eye, .trail-dot { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <div class="intro-top">
+          <span class="web-mark" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 48 48" fill="none" stroke="#cdd6f4" stroke-width="1.6">
+              <circle cx="24" cy="24" r="21" opacity=".55"/><circle cx="24" cy="24" r="14" opacity=".7"/><circle cx="24" cy="24" r="7" opacity=".85"/>
+              <path d="M24 3v42M3 24h42M9 9l30 30M39 9L9 39M17 5l14 38M31 5L17 43M5 17l38 14M5 31l38-14" opacity=".5"/>
+              <circle cx="24" cy="24" r="4.5" fill="#ff2d78" stroke="none"/>
+            </svg>
+          </span>
+          <span class="live-pill"><span class="pulse-dot"></span> Live scan · <em>No number is safe</em></span>
+        </div>
+        <h1>Drop a PDF in — the spider finds every <span class="pink">number</span> and <span class="cyan">walks to it, live.</span></h1>
+        <p>Upload any report, paper or textbook PDF. Every currency amount, percentage and key figure lights up on a dark screen, and a live spider crawls across the page to whichever number you tap — web lines connect it to its summary card, with the exact page it came from. Hit <strong>Spider tour</strong> and it walks number to number on its own. Your file never leaves this device; the text is read locally.</p>
+      </header>
+
+      <div class="controls">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <span class="dz-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          </span>
+          <span class="dz-text">
+            <strong id="dzTitle">Upload a PDF</strong>
+            <span id="dzSub">Tap to choose a file, or drag &amp; drop it here</span>
+          </span>
+        </label>
+        <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden />
+        <button class="btn primary sample" id="sampleBtn" type="button">Use sample report</button>
+      </div>
+
+      <div class="status" id="status" role="status"></div>
+
+      <div class="toolbar" id="toolbar">
+        <div class="stat"><strong id="statTotal">0</strong> numbers found</div>
+        <div class="stat"><strong id="statPages">0</strong> pages</div>
+        <div class="stat"><strong id="statCurrency">0</strong> money figures</div>
+        <div class="stat"><strong id="statPercent">0</strong> percentages</div>
+        <div class="spider-controls" role="group" aria-label="Spider controls">
+          <button class="chip spider-on" id="spiderToggle" type="button" aria-pressed="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="4"/><path d="M12 9V5M8 11 4 7M16 11l4-4M8 15l-5 2M16 15l5 2M9 17l-3 4M15 17l3 4"/></svg>
+            Spider: Live
+          </button>
+          <button class="chip" id="tourBtn" type="button" aria-pressed="false">▶ Spider tour</button>
+        </div>
+        <div class="filters" role="group" aria-label="Filter highlight types">
+          <button class="chip" id="chipCurrency" type="button" aria-pressed="true"><span class="dot pink"></span>Money</button>
+          <button class="chip" id="chipPercent" type="button" aria-pressed="true"><span class="dot cyan"></span>Percent</button>
+          <button class="chip" id="chipPlain" type="button" aria-pressed="true"><span class="dot amber"></span>Numbers</button>
+        </div>
+      </div>
+
+      <div class="empty" id="emptyState">
+        <strong>No document loaded yet</strong>
+        <p>Pick a PDF above — an annual report works best — and watch every number light up. Or try the built-in sample first to see the spider-web effect in action.</p>
+        <button class="btn primary" id="emptySampleBtn" type="button">Open the sample report</button>
+      </div>
+
+      <div class="stage" id="stage">
+        <svg id="webSvg" aria-hidden="true"></svg>
+        <div id="spider" aria-hidden="true">
+          <div class="spider-bubble" id="spiderBubble">Got it!</div>
+          <svg class="spider-svg" viewBox="0 0 100 100">
+            <g class="legs-a">
+              <path class="leg" d="M38 34 L18 22 L8 26" />
+              <path class="leg" d="M62 34 L82 22 L92 26" />
+              <path class="leg" d="M36 62 L16 74 L7 70" />
+              <path class="leg" d="M64 62 L84 74 L93 70" />
+            </g>
+            <g class="legs-b">
+              <path class="leg" d="M34 44 L12 42 L4 48" />
+              <path class="leg" d="M66 44 L88 42 L96 48" />
+              <path class="leg" d="M35 54 L14 60 L6 58" />
+              <path class="leg" d="M65 54 L86 60 L94 58" />
+            </g>
+            <g class="spider-bob">
+              <ellipse cx="50" cy="58" rx="17" ry="15" fill="#8f0f2e" />
+              <ellipse cx="50" cy="60" rx="10" ry="8" fill="#ff3355" opacity=".55" />
+              <circle cx="50" cy="40" r="12" fill="#5c0a1e" />
+              <circle class="eye" cx="45.5" cy="38" r="3.1" fill="#fff" />
+              <circle class="eye" cx="54.5" cy="38" r="3.1" fill="#fff" />
+              <circle cx="46.2" cy="38.6" r="1.5" fill="#1a0208" />
+              <circle cx="53.8" cy="38.6" r="1.5" fill="#1a0208" />
+              <circle cx="41" cy="43" r="1.6" fill="#ff7ab8" opacity=".9" />
+              <circle cx="59" cy="43" r="1.6" fill="#ff7ab8" opacity=".9" />
+            </g>
+          </svg>
+        </div>
+        <div class="split">
+          <div id="docCol"></div>
+          <aside class="panel">
+            <div class="selected-card empty" id="selectedCard">
+              <div class="sc-label">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M19.1 4.9l-2.8 2.8M7.7 16.3l-2.8 2.8"/></svg>
+                Spider target
+              </div>
+              <div class="sc-value" id="scValue">Click any highlighted number</div>
+              <div class="sc-meta" id="scMeta">The web lines will connect it to this card, with the exact page it came from.</div>
+              <div class="sc-context" id="scContext" hidden></div>
+              <div class="sc-nav" id="scNav" hidden>
+                <button class="btn" id="prevBtn" type="button">← Prev</button>
+                <button class="btn" id="nextBtn" type="button">Next →</button>
+              </div>
+            </div>
+            <div class="list-card">
+              <div class="lc-head">All numbers <span id="lcCount"></span></div>
+              <ul class="num-list" id="numList"></ul>
+            </div>
+            <div class="legend">
+              <span><span class="dot pink"></span> Money</span>
+              <span><span class="dot cyan"></span> Percentage</span>
+              <span><span class="dot amber"></span> Plain number</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <footer>
+        Demo inspired by the Crawler app's sourced-numbers view. Extraction runs entirely in your browser with PDF.js — files are not uploaded anywhere. Scanned/image-only PDFs have no selectable text, so nothing can be highlighted in them.
+      </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        var pdfjsLib = window.pdfjsLib;
+        if (pdfjsLib) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+
+        var fileInput = document.getElementById("fileInput");
+        var dropzone = document.getElementById("dropzone");
+        var dzTitle = document.getElementById("dzTitle");
+        var dzSub = document.getElementById("dzSub");
+        var statusEl = document.getElementById("status");
+        var toolbar = document.getElementById("toolbar");
+        var stage = document.getElementById("stage");
+        var emptyState = document.getElementById("emptyState");
+        var docCol = document.getElementById("docCol");
+        var numList = document.getElementById("numList");
+        var webSvg = document.getElementById("webSvg");
+        var selectedCard = document.getElementById("selectedCard");
+        var scValue = document.getElementById("scValue");
+        var scMeta = document.getElementById("scMeta");
+        var scContext = document.getElementById("scContext");
+        var scNav = document.getElementById("scNav");
+
+        var entries = [];       // {id, raw, type, page, context, el, li}
+        var activeId = null;
+        var docName = "";
+
+        /* ---------------- Number detection ---------------- */
+        // Order matters: currency first, then percent, then plain numbers.
+        var NUM_RE = /((?:Rs\.?|INR|[$₹€£])\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|trillion|crore|lakh|thousand)\b)?)|(\d[\d,]*(?:\.\d+)?\s?%)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+|\d+)/g;
+
+        function classify(m) {
+          if (m[1]) return "currency";
+          if (m[2]) return "percent";
+          return "plain";
+        }
+        function isYear(raw) {
+          var v = raw.replace(/[,\s]/g, "");
+          if (!/^\d{4}$/.test(v)) return false;
+          var n = parseInt(v, 10);
+          return n >= 1900 && n <= 2099;
+        }
+        function snippet(text, start, end) {
+          var from = Math.max(0, start - 46);
+          var to = Math.min(text.length, end + 46);
+          var s = text.slice(from, to).replace(/\s+/g, " ").trim();
+          if (from > 0) s = "…" + s;
+          if (to < text.length) s = s + "…";
+          return s;
+        }
+
+        /* Turn one line of text into a fragment with <mark> highlights. */
+        function highlightLine(text, pageNum, frag) {
+          NUM_RE.lastIndex = 0;
+          var last = 0, m, found = false;
+          while ((m = NUM_RE.exec(text)) !== null) {
+            var raw = m[0];
+            var type = classify(m);
+            if (type === "plain" && isYear(raw)) continue;
+            if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+            var mark = document.createElement("mark");
+            mark.className = "num";
+            mark.textContent = raw;
+            mark.setAttribute("data-type", type);
+            var entry = {
+              id: entries.length + 1,
+              raw: raw,
+              type: type,
+              page: pageNum,
+              context: snippet(text, m.index, m.index + raw.length),
+              el: mark,
+              li: null
+            };
+            mark.setAttribute("data-id", String(entry.id));
+            entries.push(entry);
+            frag.appendChild(mark);
+            last = m.index + raw.length;
+            found = true;
+          }
+          if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+          return found;
+        }
+
+        /* ---------------- Rendering a document ---------------- */
+        // pages: [{ blocks: [{kind:'h2'|'h3'|'p', text}] }]
+        function renderDocument(pages, name) {
+          entries = [];
+          activeId = null;
+          docName = name;
+          docCol.innerHTML = "";
+          numList.innerHTML = "";
+          clearWeb();
+
+          pages.forEach(function (page, pi) {
+            var pageEl = document.createElement("section");
+            pageEl.className = "doc-page";
+            var tag = document.createElement("div");
+            tag.className = "page-tag";
+            tag.innerHTML = "<span>" + escapeHtml(name) + "</span><span>Page " + (pi + 1) + " of " + pages.length + "</span>";
+            pageEl.appendChild(tag);
+            page.blocks.forEach(function (block) {
+              var el = document.createElement(block.kind === "h2" ? "h2" : block.kind === "h3" ? "h3" : "p");
+              var frag = document.createDocumentFragment();
+              highlightLine(block.text, pi + 1, frag);
+              el.appendChild(frag);
+              pageEl.appendChild(el);
+            });
+            docCol.appendChild(pageEl);
+          });
+
+          buildList();
+          updateStats(pages.length);
+          emptyState.style.display = "none";
+          stage.classList.add("show");
+          toolbar.classList.add("show");
+          resetSelectedCard();
+          if (typeof stopTour === "function") stopTour();
+          if (typeof initSpider === "function") initSpider();
+        }
+
+        function buildList() {
+          var frag = document.createDocumentFragment();
+          entries.forEach(function (entry) {
+            var li = document.createElement("li");
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "num-item";
+            btn.setAttribute("data-type", entry.type);
+            btn.innerHTML =
+              '<span class="badge b-' + entry.type + '"></span>' +
+              '<span class="ni-main"><span class="ni-value">' + escapeHtml(entry.raw) + "</span>" +
+              '<span class="ni-context">' + escapeHtml(entry.context) + "</span></span>" +
+              '<span class="ni-page">p. ' + entry.page + "</span>";
+            btn.addEventListener("click", function () { stopTour(); selectEntry(entry.id, true); });
+            entry.li = btn;
+            entry.el.addEventListener("click", function () { stopTour(); selectEntry(entry.id, false); });
+            li.appendChild(btn);
+            frag.appendChild(li);
+          });
+          numList.appendChild(frag);
+          document.getElementById("lcCount").textContent = entries.length + " total";
+        }
+
+        function updateStats(pageCount) {
+          var c = 0, p = 0;
+          entries.forEach(function (e) { if (e.type === "currency") c++; if (e.type === "percent") p++; });
+          document.getElementById("statTotal").textContent = entries.length;
+          document.getElementById("statPages").textContent = pageCount;
+          document.getElementById("statCurrency").textContent = c;
+          document.getElementById("statPercent").textContent = p;
+        }
+
+        function escapeHtml(s) {
+          return String(s).replace(/[&<>"']/g, function (ch) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+          });
+        }
+
+        /* ---------------- Selection + spider web ---------------- */
+        function typeLabel(t) {
+          return t === "currency" ? "Money figure" : t === "percent" ? "Percentage" : "Number";
+        }
+        function resetSelectedCard() {
+          selectedCard.classList.add("empty");
+          scValue.className = "sc-value";
+          scValue.textContent = "Click any highlighted number";
+          scMeta.textContent = "The spider will crawl over to it, and web lines will connect it to this card, with the exact page it came from.";
+          scContext.hidden = true;
+          scNav.hidden = true;
+        }
+
+        function selectEntry(id, scroll) {
+          var entry = null;
+          entries.forEach(function (e) { if (e.id === id) entry = e; });
+          if (!entry) return;
+          activeId = id;
+          entries.forEach(function (e) {
+            e.el.classList.toggle("active", e.id === id);
+            if (e.li) e.li.classList.toggle("active", e.id === id);
+          });
+          selectedCard.classList.remove("empty");
+          scValue.className = "sc-value t-" + entry.type;
+          scValue.textContent = entry.raw;
+          scMeta.textContent = typeLabel(entry.type) + " · Page " + entry.page + " of the document · #" + entry.id + " of " + entries.length;
+          scContext.hidden = false;
+          scContext.textContent = "“" + entry.context + "”";
+          scNav.hidden = false;
+          if (scroll) entry.el.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (entry.li) entry.li.scrollIntoView({ block: "nearest" });
+          // Draw after any smooth scroll settles; also draw immediately.
+          drawWeb();
+          setTimeout(drawWeb, 350);
+          setTimeout(drawWeb, 700);
+          // The live spider crawls over to the selected number.
+          spiderWalkTo(entry, null);
+        }
+
+        function clearWeb() {
+          var kids = Array.prototype.slice.call(webSvg.childNodes);
+          kids.forEach(function (n) {
+            if (!(n.nodeType === 1 && n.id === "trailGroup")) webSvg.removeChild(n);
+          });
+        }
+
+        function drawWeb() {
+          clearWeb();
+          if (activeId === null) return;
+          var entry = null;
+          entries.forEach(function (e) { if (e.id === activeId) entry = e; });
+          if (!entry) return;
+          var stageRect = stage.getBoundingClientRect();
+          var hl = entry.el.getBoundingClientRect();
+          var card = selectedCard.getBoundingClientRect();
+          if (hl.width === 0) return;
+          var x1 = hl.left + hl.width / 2 - stageRect.left;
+          var y1 = hl.top + hl.height / 2 - stageRect.top;
+          var x2 = card.left - stageRect.left;
+          var y2 = card.top + card.height / 2 - stageRect.top;
+          // On stacked (mobile) layout the card is below; aim at its top edge instead.
+          if (card.top > hl.bottom) { x2 = card.left + card.width / 2 - stageRect.left; y2 = card.top - stageRect.top; }
+
+          var NS = "http://www.w3.org/2000/svg";
+          var color = entry.type === "currency" ? "#ff2d78" : entry.type === "percent" ? "#22d3ee" : "#f5b000";
+
+          function line(xa, ya, xb, yb, opacity, width, dash) {
+            var l = document.createElementNS(NS, "line");
+            l.setAttribute("x1", xa); l.setAttribute("y1", ya);
+            l.setAttribute("x2", xb); l.setAttribute("y2", yb);
+            l.setAttribute("stroke", color);
+            l.setAttribute("stroke-opacity", opacity);
+            l.setAttribute("stroke-width", width);
+            if (dash) l.setAttribute("stroke-dasharray", dash);
+            webSvg.appendChild(l);
+          }
+          function dot(x, y, r, fill) {
+            var c = document.createElementNS(NS, "circle");
+            c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", r);
+            c.setAttribute("fill", fill);
+            webSvg.appendChild(c);
+          }
+
+          // Web strands to neighbouring highlights (the spider-web fan).
+          var idx = entries.indexOf(entry);
+          var neighbours = [];
+          for (var d = 1; d <= 4; d++) {
+            if (entries[idx - d]) neighbours.push(entries[idx - d]);
+            if (entries[idx + d]) neighbours.push(entries[idx + d]);
+          }
+          neighbours.forEach(function (n) {
+            var r = n.el.getBoundingClientRect();
+            if (r.width === 0) return;
+            line(x1, y1, r.left + r.width / 2 - stageRect.left, r.top + r.height / 2 - stageRect.top, 0.28, 1, "3 4");
+          });
+          // Short silk spokes around the node.
+          for (var a = 0; a < 8; a++) {
+            var ang = (Math.PI / 4) * a + 0.4;
+            line(x1, y1, x1 + Math.cos(ang) * 26, y1 + Math.sin(ang) * 26, 0.35, 1, null);
+          }
+          // Main strand to the summary card — wide faint glow under a bright core.
+          line(x1, y1, x2, y2, 0.22, 7, null);
+          line(x1, y1, x2, y2, 0.95, 1.8, null);
+          dot(x2, y2, 3.5, color);
+          dot(x1, y1, 5, color);
+          dot(x1, y1, 9.5, "none");
+          var ring = webSvg.lastChild;
+          ring.setAttribute("stroke", color);
+          ring.setAttribute("stroke-opacity", "0.55");
+          ring.setAttribute("stroke-width", "1.4");
+        }
+
+        var redrawQueued = false;
+        function queueRedraw() {
+          if (redrawQueued || activeId === null) return;
+          redrawQueued = true;
+          requestAnimationFrame(function () { redrawQueued = false; drawWeb(); });
+        }
+        window.addEventListener("resize", queueRedraw);
+        window.addEventListener("scroll", queueRedraw, { passive: true, capture: true });
+
+        /* ---------------- Live spider engine ---------------- */
+        var spiderEl = document.getElementById("spider");
+        var spiderBubble = document.getElementById("spiderBubble");
+        var spiderToggle = document.getElementById("spiderToggle");
+        var tourBtn = document.getElementById("tourBtn");
+        var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var spiderOn = true;
+        var spiderPos = { x: 60, y: 50 };
+        var spiderDest = null;
+        var spiderAngle = 0;
+        var spiderWalking = false;
+        var spiderRaf = null;
+        var spiderLastTs = 0;
+        var spiderLastTrail = 0;
+        var spiderArriveCb = null;
+        var idleTimer = null;
+        var tourOn = false;
+        var tourTimer = null;
+
+        function stagePointFor(el) {
+          var sr = stage.getBoundingClientRect();
+          var r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2 - sr.left, y: r.top + r.height / 2 - sr.top };
+        }
+        function placeSpider() {
+          spiderEl.style.transform =
+            "translate(" + (spiderPos.x - 29) + "px," + (spiderPos.y - 29) + "px) rotate(" + spiderAngle + "deg)";
+        }
+        function trailGroup() {
+          var g = document.getElementById("trailGroup");
+          if (!g) {
+            g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            g.id = "trailGroup";
+            webSvg.appendChild(g);
+          }
+          return g;
+        }
+        function dropTrailDot(now) {
+          if (now - spiderLastTrail < 90) return;
+          spiderLastTrail = now;
+          var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", spiderPos.x); c.setAttribute("cy", spiderPos.y);
+          c.setAttribute("r", 2.2); c.setAttribute("fill", "#ff2d78");
+          c.setAttribute("class", "trail-dot");
+          trailGroup().appendChild(c);
+          setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 2700);
+        }
+        function spiderStep(ts) {
+          if (!spiderDest) { spiderWalking = false; spiderEl.classList.remove("walking"); return; }
+          if (!spiderLastTs) spiderLastTs = ts;
+          var dt = Math.min(64, ts - spiderLastTs) / 1000;
+          spiderLastTs = ts;
+          var dx = spiderDest.x - spiderPos.x;
+          var dy = spiderDest.y - spiderPos.y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 4) {
+            spiderPos.x = spiderDest.x; spiderPos.y = spiderDest.y;
+            var cb = spiderArriveCb;
+            spiderDest = null; spiderArriveCb = null; spiderWalking = false;
+            spiderEl.classList.remove("walking");
+            placeSpider();
+            if (cb) cb();
+            scheduleIdle();
+            return;
+          }
+          var speed = Math.min(560, 240 + dist * 0.9);
+          var step = Math.min(dist, speed * dt);
+          var targetAngle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+          var diff = ((targetAngle - spiderAngle + 540) % 360) - 180;
+          spiderAngle += diff * Math.min(1, dt * 14);
+          spiderPos.x += (dx / dist) * step;
+          spiderPos.y += (dy / dist) * step;
+          placeSpider();
+          dropTrailDot(ts);
+          spiderRaf = requestAnimationFrame(spiderStep);
+        }
+        function spiderGoTo(point, cb) {
+          if (!spiderOn) return;
+          spiderDest = point;
+          spiderArriveCb = cb || null;
+          spiderEl.classList.remove("arrived");
+          clearTimeout(idleTimer);
+          if (reducedMotion) {
+            spiderPos.x = point.x; spiderPos.y = point.y;
+            spiderDest = null;
+            placeSpider();
+            if (cb) cb();
+            return;
+          }
+          if (!spiderWalking) {
+            spiderWalking = true;
+            spiderEl.classList.add("walking");
+            spiderLastTs = 0;
+            spiderRaf = requestAnimationFrame(spiderStep);
+          }
+        }
+        function spiderWalkTo(entry, cb) {
+          if (!spiderOn || !entry || !entry.el) return;
+          var p = stagePointFor(entry.el);
+          // Sit just above the number so the spider doesn't cover the text.
+          var dest = { x: p.x + 6, y: p.y - 32 };
+          spiderGoTo(dest, function () {
+            spiderBubble.textContent = entry.raw + " · p. " + entry.page;
+            spiderEl.classList.add("arrived");
+            setTimeout(function () { spiderEl.classList.remove("arrived"); }, 1600);
+            if (cb) cb();
+          });
+        }
+        function scheduleIdle() {
+          clearTimeout(idleTimer);
+          if (!spiderOn || tourOn || reducedMotion) return;
+          idleTimer = setTimeout(function () {
+            if (!spiderOn || tourOn || spiderWalking || !entries.length) return;
+            // Walk off on its own — a little wander near where it is resting.
+            var sr = stage.getBoundingClientRect();
+            var nx = spiderPos.x + (Math.random() * 320 - 160);
+            var ny = spiderPos.y + (Math.random() * 240 - 120);
+            nx = Math.max(34, Math.min(sr.width - 34, nx));
+            ny = Math.max(34, Math.min(sr.height - 34, ny));
+            spiderGoTo({ x: nx, y: ny }, null);
+          }, 5000);
+        }
+        function initSpider() {
+          if (!spiderOn) return;
+          var sr = stage.getBoundingClientRect();
+          spiderPos = { x: Math.max(40, sr.width - 52), y: 44 };
+          spiderAngle = 140;
+          placeSpider();
+          spiderEl.classList.add("show");
+          scheduleIdle();
+        }
+        function stopTour() {
+          tourOn = false;
+          clearTimeout(tourTimer);
+          tourBtn.textContent = "▶ Spider tour";
+          tourBtn.setAttribute("aria-pressed", "false");
+        }
+        function tourStep() {
+          if (!tourOn || !entries.length) return;
+          var idx = 0;
+          if (activeId !== null) idx = activeId % entries.length;
+          selectEntry(entries[idx].id, true);
+          tourTimer = setTimeout(tourStep, 3000);
+        }
+        tourBtn.addEventListener("click", function () {
+          if (tourOn) { stopTour(); scheduleIdle(); return; }
+          if (!entries.length) return;
+          tourOn = true;
+          tourBtn.textContent = "■ Stop tour";
+          tourBtn.setAttribute("aria-pressed", "true");
+          tourStep();
+        });
+        spiderToggle.addEventListener("click", function () {
+          spiderOn = !spiderOn;
+          spiderToggle.setAttribute("aria-pressed", String(spiderOn));
+          spiderToggle.classList.toggle("spider-on", spiderOn);
+          spiderToggle.lastChild.textContent = spiderOn ? " Spider: Live" : " Spider: Off";
+          if (!spiderOn) {
+            stopTour();
+            spiderDest = null; spiderWalking = false;
+            if (spiderRaf) cancelAnimationFrame(spiderRaf);
+            spiderEl.classList.remove("show", "walking");
+            clearTimeout(idleTimer);
+          } else {
+            spiderEl.classList.add("show");
+            var entry = null;
+            entries.forEach(function (e) { if (e.id === activeId) entry = e; });
+            if (entry) spiderWalkTo(entry, null); else scheduleIdle();
+          }
+        });
+
+        document.getElementById("prevBtn").addEventListener("click", function () {
+          if (activeId === null) return;
+          stopTour();
+          var prev = entries[activeId - 2];
+          if (prev) selectEntry(prev.id, true);
+        });
+        document.getElementById("nextBtn").addEventListener("click", function () {
+          if (activeId === null) return;
+          stopTour();
+          var next = entries[activeId];
+          if (next) selectEntry(next.id, true);
+        });
+
+        /* ---------------- Type filters ---------------- */
+        function wireChip(id, type) {
+          var chip = document.getElementById(id);
+          chip.addEventListener("click", function () {
+            var on = chip.getAttribute("aria-pressed") !== "true";
+            chip.setAttribute("aria-pressed", String(on));
+            document.body.classList.toggle("hide-" + type, !on);
+            entries.forEach(function (e) {
+              if (e.type === type && e.li) e.li.classList.toggle("filtered-out", !on);
+            });
+            queueRedraw();
+          });
+        }
+        wireChip("chipCurrency", "currency");
+        wireChip("chipPercent", "percent");
+        wireChip("chipPlain", "plain");
+
+        /* ---------------- Status ---------------- */
+        function showStatus(html, isError, spinning) {
+          statusEl.className = "status show" + (isError ? " error" : "");
+          statusEl.innerHTML = (spinning ? '<span class="spinner"></span>' : "") + "<span>" + html + "</span>";
+        }
+        function hideStatus() { statusEl.className = "status"; statusEl.innerHTML = ""; }
+
+        /* ---------------- PDF loading ---------------- */
+        function linesFromTextContent(tc) {
+          var rows = {}; // y -> [strings]
+          tc.items.forEach(function (item) {
+            if (!item.str) return;
+            var y = Math.round(item.transform[5]);
+            var key = null;
+            Object.keys(rows).forEach(function (k) {
+              if (Math.abs(Number(k) - y) <= 3) key = k;
+            });
+            if (key === null) { key = String(y); rows[key] = []; }
+            rows[key].push(item.str);
+          });
+          var ys = Object.keys(rows).map(Number).sort(function (a, b) { return b - a; });
+          return ys.map(function (y) { return rows[y].join(" ").replace(/\s+/g, " ").trim(); })
+                   .filter(function (s) { return s.length > 0; });
+        }
+
+        function loadPdfFile(file) {
+          if (!pdfjsLib) {
+            showStatus("The PDF engine failed to load — check your connection and try again.", true, false);
+            return;
+          }
+          showStatus("Reading <strong>" + escapeHtml(file.name) + "</strong> — extracting text and hunting numbers…", false, true);
+          dzTitle.textContent = file.name;
+          dzSub.textContent = "Tap to load a different PDF";
+          var reader = new FileReader();
+          reader.onerror = function () { showStatus("Could not read that file. Try another PDF.", true, false); };
+          reader.onload = function () {
+            var data = new Uint8Array(reader.result);
+            pdfjsLib.getDocument({ data: data }).promise.then(function (pdf) {
+              var pages = [];
+              var chain = Promise.resolve();
+              var pageNums = [];
+              for (var i = 1; i <= pdf.numPages; i++) pageNums.push(i);
+              pageNums.forEach(function (n) {
+                chain = chain.then(function () {
+                  return pdf.getPage(n).then(function (page) {
+                    return page.getTextContent().then(function (tc) {
+                      var lines = linesFromTextContent(tc);
+                      pages.push({
+                        blocks: lines.map(function (line, li) {
+                          return { kind: li === 0 && line.length < 90 ? "h3" : "p", text: line };
+                        })
+                      });
+                    });
+                  });
+                });
+              });
+              chain.then(function () {
+                hideStatus();
+                renderDocument(pages, file.name);
+                if (entries.length === 0) {
+                  showStatus("No numbers found — this PDF may be scanned images with no selectable text. Try a text-based PDF, or open the sample report.", true, false);
+                } else {
+                  showStatus("Done — <strong>" + entries.length + " numbers</strong> highlighted across " + pages.length + " pages. Click any highlight to spin the web.", false, false);
+                  setTimeout(hideStatus, 6000);
+                }
+              }).catch(function () {
+                showStatus("Something went wrong while reading the pages of this PDF.", true, false);
+              });
+            }).catch(function () {
+              showStatus("That file could not be opened as a PDF. If it is password-protected, remove the password and try again.", true, false);
+            });
+          };
+          reader.readAsArrayBuffer(file);
+        }
+
+        fileInput.addEventListener("change", function () {
+          if (fileInput.files && fileInput.files[0]) loadPdfFile(fileInput.files[0]);
+          fileInput.value = "";
+        });
+        ["dragenter", "dragover"].forEach(function (ev) {
+          dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add("dragging"); });
+        });
+        ["dragleave", "drop"].forEach(function (ev) {
+          dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.remove("dragging"); });
+        });
+        dropzone.addEventListener("drop", function (e) {
+          var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) loadPdfFile(f);
+        });
+
+        /* ---------------- Sample report ---------------- */
+        var SAMPLE = [
+          {
+            blocks: [
+              { kind: "h2", text: "Kaveri Organics Ltd — Annual Report Excerpt (sample, fictional)" },
+              { kind: "p", text: "Kaveri Organics closed the financial year with total revenue of ₹482.6 crore, up 23.4% from ₹390.9 crore in the previous year. Growth was led by the packaged foods division, which alone contributed ₹271.3 crore and expanded its footprint to 1,250 retail stores across 14 states." },
+              { kind: "p", text: "Net profit rose to ₹58.2 crore, a 31.7% increase year on year, while the EBITDA margin improved from 14.2% to 16.8%. Operating cash flow stood at $9.4 million from overseas exports, and the board declared a dividend of ₹12.50 per share." },
+              { kind: "h3", text: "Costs and headcount" },
+              { kind: "p", text: "Raw material costs were ₹198.4 crore, or 41.1% of revenue. The company ended the year with 3,480 employees, having hired 612 people during the year, and spent ₹9.6 crore on research and development across its 3 laboratories." }
+            ]
+          },
+          {
+            blocks: [
+              { kind: "h2", text: "Segment performance" },
+              { kind: "p", text: "Packaged foods grew 27.9% to ₹271.3 crore. Beverages contributed ₹126.8 crore, growing 12.5%, while personal care added ₹84.5 crore with a margin of 19.3%. Online sales crossed 2.4 million orders, accounting for 18.6% of total revenue, compared with 11.2% a year earlier." },
+              { kind: "p", text: "The company opened 214 new stores and closed 37 underperforming outlets, ending the year at 1,250 stores. Average order value increased from ₹640 to ₹715, and repeat customers made up 64.8% of all orders. Warehouse capacity rose to 850,000 square feet after adding 2 new fulfilment centres." },
+              { kind: "h3", text: "Balance sheet highlights" },
+              { kind: "p", text: "Total assets stood at ₹912.7 crore against total debt of ₹143.9 crore, giving a debt-to-equity ratio of 0.42. Cash and equivalents were ₹97.3 crore. Capital expenditure for the year was ₹66.1 crore, of which ₹40.5 crore went into the new plant at Indore with a capacity of 60,000 tonnes per year." }
+            ]
+          },
+          {
+            blocks: [
+              { kind: "h2", text: "Outlook" },
+              { kind: "p", text: "Management expects revenue growth of 20% to 22% next year, with margins held between 16% and 17%. The company plans to enter 5 new states, launch 28 products, and raise online share to 25% of revenue. A buyback of up to ₹30 crore was approved, covering roughly 1.8% of the outstanding shares, which currently number 4.6 crore shares held by 92,000 shareholders." },
+              { kind: "p", text: "Risks noted by the auditors include a possible 8.5% rise in packaging costs and a working capital cycle that lengthened from 41 days to 47 days. The audit covered 100% of warehouses and sampled 9,300 invoices out of 1.2 million transactions processed during the year." }
+            ]
+          }
+        ];
+
+        function loadSample(silent) {
+          hideStatus();
+          dzTitle.textContent = "Sample report loaded";
+          dzSub.textContent = "Tap to load your own PDF instead";
+          renderDocument(SAMPLE, "Sample — Kaveri Organics (fictional)");
+          // Auto-select the first big number so the web is visible immediately.
+          if (entries.length) selectEntry(entries[0].id, false);
+          if (!silent) window.scrollTo({ top: stage.offsetTop - 10, behavior: "smooth" });
+        }
+        document.getElementById("sampleBtn").addEventListener("click", function () { loadSample(false); });
+        document.getElementById("emptySampleBtn").addEventListener("click", function () { loadSample(false); });
+        // Open with the sample already on screen — dashboards lit, spider live,
+        // exactly like the reel. The user can drop their own PDF over it anytime.
+        loadSample(true);
+      })();
+    </script>
+  </body>
+</html>
